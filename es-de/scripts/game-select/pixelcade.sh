@@ -26,8 +26,7 @@ main() {
 
   [ -n "$gamename" ] || return 0
 
-  previous=$(pc_currentgame)            #api call that gets the last game that was selected, returns mame,digdug
-  previous=$(echo "$previous" | cut -d "," -f 2)  # we just want digdug
+  previous=$(pc_currentgame_rom)  #the rom Pixelcade is already showing, ex. digdug
 
   if [ -d "$PIXELCADE_DIR" ]; then
     echo "$previous" > "${PIXELCADE_DIR}/lastgame.txt"  #for debugging, we're not actually using this file

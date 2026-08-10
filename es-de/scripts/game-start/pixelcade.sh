@@ -141,7 +141,7 @@ main() {
   # Stop attract mode on every game launch, regardless of emulator or whether args are present
   pc_call_sync "attract/stop"
 
-  local rompath rawsystem
+  local rompath rawsystem launcher
   rompath=$(pc_unescape "$1")
   rawsystem="$3"
 
@@ -156,6 +156,12 @@ main() {
   SYSTEM=$(map_system "$rawsystem")
   GAMENAME=$(basename "$rompath")   #get rid of the path, just want the game name only
   GAMENAME="${GAMENAME%.*}"         #remove the extension, this is the marquee lookup key ex. digdug
+
+  # For steam this event gets the resolved URI, so GAMENAME is the appid
+  if [[ "$rompath" == *"steam://"* ]]; then
+    launcher=$(pc_launcher_for_appid "$GAMENAME" "$rawsystem") && GAMENAME="$launcher"
+  fi
+
   if [ -n "$2" ]; then
     GAMETITLE=$(pc_clean_title "$2")  #then the display name is populated
   else
