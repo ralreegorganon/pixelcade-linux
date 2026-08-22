@@ -20,7 +20,8 @@ source "$(dirname "$(dirname "$(readlink -f "$0")")")/pixelcade-common.sh"
 
 #*************************************************
 # These are parameters you can customize
-STARTUP_IMAGE="system/es-de.png" #shown by pixelweb when it is restarted, relative to $PIXELCADE_DIR
+STARTUP_IMAGE="system/pixelcade.png" #shown by pixelweb when it is restarted, relative to $PIXELCADE_DIR
+SYSTEMD_UNIT="pixelcade.service"     #systemd user unit to prefer, blank to always launch directly
 #*************************************************
 
 # Is Pixelcade answering on its REST port
@@ -28,7 +29,21 @@ pixelcade_is_up() {
   curl -s --max-time 2 -o /dev/null "${PIXELCADEBASEURL}currentgame"
 }
 
+# Is pixelweb owned by a systemd user service on this machine
+have_systemd_unit() {
+  [ -n "$SYSTEMD_UNIT" ] || return 1
+  command -v systemctl > /dev/null 2>&1 || return 1
+  systemctl --user cat "$SYSTEMD_UNIT" > /dev/null 2>&1
+}
+
 start_pixelweb() {
+  # If a systemd user unit owns pixelweb, start it through systemd. Launching it
+  # by hand leaves the unit "inactive" while a stray process holds the USB device,
+  # so systemd and the stray copy end up fighting over it on the next start.
+  if have_systemd_unit; then
+    systemctl --user start "$SYSTEMD_UNIT" && return 0
+  fi
+
   cd "$PIXELCADE_DIR" || return 1
   if [ -x "./pixelweb" ]; then
     ./pixelweb -image "$STARTUP_IMAGE" -startup -logfile pixelweb.log & #for some reason we don't get issues when logging is on
