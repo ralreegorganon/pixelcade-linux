@@ -145,14 +145,6 @@ main() {
   rompath=$(pc_unescape "$1")
   rawsystem="$3"
 
-  # Visual Pinball drives the DMD itself, so hand the USB device over to it.
-  # ES-DE gives us the system name directly so there is no need to grep the path.
-  if [ "$rawsystem" = "$VPINBALL_SYSTEM" ]; then
-    pc_call_sync "quit"
-    sleep "$VPINBALL_USB_SETTLE"  # Allow PixelWeb to fully release USB and device to re-enumerate before VPinball connects
-    return 0
-  fi
-
   SYSTEM=$(map_system "$rawsystem")
   GAMENAME=$(basename "$rompath")   #get rid of the path, just want the game name only
   GAMENAME="${GAMENAME%.*}"         #remove the extension, this is the marquee lookup key ex. digdug
@@ -209,6 +201,20 @@ main() {
     havehighscore
   fi
 }
+
+# Visual Pinball drives the DMD itself, so hand the USB device over to it.
+# ES-DE gives us the system name directly so there is no need to grep the path.
+#
+# This runs BEFORE main is backgrounded, and synchronously, because ES-DE waits
+# on this script and then launches the emulator immediately. Handled inside the
+# backgrounded main() instead, the quit and the settle would still be in flight
+# when VPinball starts, and pixelweb would still hold the tty.
+if [ "$3" = "$VPINBALL_SYSTEM" ]; then
+  pc_call_sync "attract/stop"
+  pc_call_sync "quit"
+  sleep "$VPINBALL_USB_SETTLE"  # Allow PixelWeb to fully release USB and device to re-enumerate before VPinball connects
+  exit 0
+fi
 
 main "$@" >> /dev/null 2>/dev/null &
 exit 0
