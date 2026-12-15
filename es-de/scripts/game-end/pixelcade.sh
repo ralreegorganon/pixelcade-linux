@@ -40,8 +40,10 @@ start_pixelweb() {
   # If a systemd user unit owns pixelweb, start it through systemd. Launching it
   # by hand leaves the unit "inactive" while a stray process holds the USB device,
   # so systemd and the stray copy end up fighting over it on the next start.
+  # --no-block because the unit's start check can fail a start, which systemd
+  # retries itself; only a start that cannot even be queued falls through here.
   if have_systemd_unit; then
-    systemctl --user start "$SYSTEMD_UNIT" && return 0
+    systemctl --user start --no-block "$SYSTEMD_UNIT" && return 0
   fi
 
   cd "$PIXELCADE_DIR" || return 1
